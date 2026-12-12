@@ -469,8 +469,7 @@ korg <- cbind("ktax.id" = "T00041", "tax.id" = "3702", "kegg.code" = "ath",
 pathview(gene.data  = gene_list,
          pathway.id = "ath04075",
          species    = "ath")
-____________________________________________________________________________________________________
-````
+
 ### Deliverables 
 
 As for the pathways to all the deliverables 
@@ -489,10 +488,10 @@ cd ../03_mapping_star
 My Samtools stats:
 cd ../04_igv
 
-<WritingBlock id="62941" variant="document">pathview(gene.data  = gene_list,
-         pathway.id = "ath04075",
-         species    = "ath")
-
+////////////////////////////////////////////////////
+```````````````````````````````````````````````````
+***************************************************
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ### REFLECTIONS
 
 (Full Transparency I asked ChatGPT to explain what exactly the questions were asking before I answered, but these are my own words based on my interpretation of the results, and I tried to make it clear when I was repeating something that I was told, instead of interpreting based on what AI had guided me with)
