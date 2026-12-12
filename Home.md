@@ -492,6 +492,7 @@ My Samtools stats:
 cd ../04_igv
 
 --------------------------------------------------------------------------------------
+```
 ### REFLECTIONS
 
 (Full Transparency I asked ChatGPT to explain what exactly the questions were asking before I answered, but these are my own words based on my interpretation of the results, and I tried to make it clear when I was repeating something that I was told, instead of interpreting based on what AI had guided me with)
