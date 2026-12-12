@@ -3,17 +3,11 @@ Welcome to the final wiki!
 * text=auto
 # Lab Notebook Wiki — Template
 
-**Instructions:** Copy each the template to your own github wiki. You are welcome to break into multiple pages if that makes it easier for you, just keep all the sections.
-
-**Every command must be copy-pasteable and complete.** Not `ran fastp on the samples`. The actual command, with the actual arguments, in a formatted code block.
-
-**Each command needs a comment.** What are you running and why? No need to be too long, but something like "Running FastQC to check the quality of the reads."
-
 Your Name: Jacob Padilla
 
 Server: - jpadill4
 
-Repository URL: - https://github.com/jpadill4-lang/EPP622-2026-SNPCalling/wiki/Home/
+Repository URL: - https://github.com/jpadill4-lang/final/wiki/Home/
 
 ## Setup
 
