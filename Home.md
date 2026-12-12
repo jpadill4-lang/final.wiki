@@ -196,4 +196,302 @@ ln -s /lustre/isaac24/proj/UTK0505/jpadill4/test4/rna_analysis/03_mapping_star/*
 
 --------------------------------------------
 
-#This finishes all of our work in the terminal and we will now be going into R
+#This finishes all of our work in the terminal and we will now be going into R. Maneuver your way to start an interactive R session before completing this part!
+# In this code I haven't really changed much from the original lab, only the working directory!
+
+# Manually tell RStudio Server where to find the pre-installed R Packages
+.libPaths(c("/lustre/isaac24/proj/UTK0505/module4_rnaseq_data/R"))
+
+# Load up the packages
+library(tidyverse)
+library(tximport)
+library(GenomicFeatures)
+library(txdbmaker)
+library(pheatmap)
+library(DESeq2)
+library(apeglm)
+library(EnhancedVolcano)
+library(ggpubr)
+
+# create a workding directory
+setwd(file.path("/lustre/isaac24/proj/UTK0505",
+                Sys.getenv("USER"),
+                "test4", "rna_analysis", "05_count"))
+
+################################################################################
+# load counts, metadata, and create deseq objects
+################################################################################
+# load the featureCounts table
+fc <- read.table("combined.counts.txt", header = TRUE, row.names = 1, comment.char = "#")
+
+# get the sample columns only (row names are genes)
+count_matrix <- fc[, 6:ncol(fc)]
+
+# clean up the column names to be more tidy
+colnames(count_matrix) <- gsub("\\.Aligned.sortedByCoord.out.bam$", "", colnames(count_matrix))
+
+# load up the metadata
+samples <- read_csv("/lustre/isaac24/proj/UTK0505/module4_rnaseq_data/data/star_data.csv")
+
+# narrow down to those samples in our featurecounts matrix
+samples <- samples[samples$sample_id %in% colnames(count_matrix), ]
+
+# convert fields to factors
+samples$treatment <- factor(samples$treatment)
+samples$time      <- factor(samples$time)
+samples$replicate <- factor(samples$replicate)
+
+
+# make the order of samples match the metadata
+count_matrix <- count_matrix[, samples$sample_id]
+
+# build the deseq object (usually called dds) including a simple design
+dds <- DESeqDataSetFromMatrix(countData = count_matrix, colData = samples, design = ~ time)
+
+# run deseq2 (this step does the actual normalization)
+dds <- DESeq(dds)
+
+# plot dispersion
+plotDispEsts(dds)
+
+
+################################################################################
+# summarize results
+################################################################################
+# our simple model lets us make a very simple results object
+res <- results(dds)
+
+head(res)
+summary(res)
+
+# order the results by smallest padj, then largest absolute log change
+res_ord <- res[order(res$padj, -abs(res$log2FoldChange)),]
+
+# save the file
+write.csv(res_ord, file="star_featurecounts_results.csv")
+
+# get a list of the groupings (to use in contrasts if > 2 groups are in your design)
+resultsNames(dds)
+
+
+# perform variance stabilization transformation (move data to a scale less influenced by highly expressed genes)
+vsd <- vst(dds)
+
+# plot a PCA using the vst object, color groups by time (0 vs. 3 hours)
+plotPCA(vsd, intgroup = c("time"))
+
+
+# create a contrast with alpha cutoff (first list item is condition from samples object)
+res_time <- results(dds, alpha = 0.05, contrast = c("time", "3h", "0h"))
+
+# make a MA plot of differential expression
+plotMA(res_time, ylim=c(-12,12))
+
+# now create a contrast in the opposite direction
+res_time <- results(dds, alpha = 0.05, contrast = c("time", "0h", "3h"))
+
+# does the MA plot look identical?
+plotMA(res_time, ylim=c(-12,12))
+
+# run this, then click on a point on the plot, be sure to hit "Finish" in the upper right of the plot
+idx <- identify(res$baseMean, res$log2FoldChange)
+
+# now see the gene name of that point
+rownames(res)[idx]
+
+# manually filter the file down to desired padj level...
+res_sig <- as.data.frame(res[ which(res$padj < 0.05),])
+
+# ...and sort based on log2fold values ()
+res_sig <- res_sig[order(res_sig$padj, -abs(res_sig$log2FoldChange)),]
+
+# write the significant results to file
+write.csv(res_sig, file="star_featurecounts_sig_results.csv")
+
+# make a detailed volcano plot
+EnhancedVolcano(res, x = 'log2FoldChange',
+                lab = row.names(res),
+                pCutoff = 1e-100,
+                FCcutoff = 2,
+                y = 'padj',)
+
+# create a plot for a single gene using the normalized counts
+plotCounts(dds, gene="gene-AT4G25480", intgroup="time")
+
+# create a heatmap using the vst object from above (top 20 genes based on log2foldChange)
+mat <- assay(vsd)[ head(order(-abs(res$log2FoldChange)), 20), ]
+mat <- mat - rowMeans(mat) 
+mat <- data.frame(mat)
+
+pheatmap(mat, cluster_rows=TRUE, show_rownames=TRUE,
+         cluster_cols=TRUE)
+
+
+
+
+----------------------------
+# Manually tell RStudio Server where to find the pre-installed R Packages
+.libPaths(c("/lustre/isaac24/proj/UTK0505/module4_rnaseq_data/R"))
+
+# Load up the packages
+library(clusterProfiler)
+library(enrichplot)
+library(ggplot2)
+library(pathview)
+library(DOSE)
+library(gage)
+library(pathview)
+library("org.At.tair.db", character.only = TRUE)
+
+# create a workding directory
+# create a workding directory
+setwd(file.path("/lustre/isaac24/proj/UTK0505",
+                Sys.getenv("USER"),
+                "test4", "rna_analysis", "05_count"))
+
+# confirm you've loaded up the Arabidopsis Database for GO
+keytypes(org.At.tair.db)
+
+############################################################
+# import DGE data
+############################################################
+# open the full results file from previous lab
+df = read.csv("star_featurecounts_results.csv", header=TRUE)
+
+# rename the former row variable (called X by default) to "gene"
+names(df)[names(df) == "X"] <- "gene"
+
+# make a new gene names column ("Name") by stripping off the "gene-" prefix using gsub function
+df$Name <- sub("^gene-", "", df$gene)
+
+# manually make a list of the log2fold change values only
+l2f_gene_list <- df$log2FoldChange
+length(l2f_gene_list)
+
+# make this a named list by adding the Name column (in same order as list we just made)
+names(l2f_gene_list) <- df$Name
+
+# remove any missing genes from our list
+gene_list<-na.omit(l2f_gene_list)
+length(l2f_gene_list)
+
+# sort the list from greatest to least log2fold change values (this is critical!)
+gene_list = sort(gene_list, decreasing = TRUE)
+
+
+############################################################
+# GO approach
+############################################################
+# we want to see if GO terms found in our genes tend to cluster near the top or bottom of our list (recall we just sorted it)
+# ont = "ALL" means we want biological, molecular, and cellular terms
+# min and max GSS (gene set size) determine how small and large clusters of terms to 
+# the minGSS value here is rather low, but we have a stringent pvalueCutoff and use multiple testing correction (pAdjustMethod)
+
+gsea <- gseGO(geneList=gene_list, 
+              ont ="ALL", 
+              keyType = "TAIR",  
+              minGSSize = 10, 
+              maxGSSize = 1000, 
+              pvalueCutoff = 0.01, 
+              verbose = TRUE, 
+              OrgDb = org.At.tair.db,
+              pAdjustMethod = "BH")
+
+dotplot(gsea, showCategory=10, split=".sign") + facet_grid(.~.sign)
+
+# optional, but useful, plots
+ridgeplot(gsea) + labs(x = "enrichment distribution")
+
+# for (i in 1:5) {
+#   p <- gseaplot(gsea, by = "all", title = gsea$Description[i], geneSetID = i)
+#   print(p)
+# }
+# 
+# # grab a few terms and pull any relevant literature to show trends in findings
+# terms <- gsea$Description[1:4]
+# pmcplot(terms, 2010:2026, proportion=FALSE)
+
+############################################################
+# gage approach
+############################################################
+# for many organisms, we won't be lucky enough to have a TAIR dedicated GO database
+# the gage database works for some species (supply the shorthand name below)
+
+# kg.ath <- kegg.gsets(species="ath")
+# kegg_df = kg.ath[["kg.sets"]]
+# unique_entries <- unique(unlist(kegg_df))
+# binary_matrix <- sapply(kegg_df, function(x) as.integer(unique_entries %in% x))
+# result_df <- as.data.frame(binary_matrix, row.names = unique_entries)
+# colnames(result_df) <- names(kegg_df)
+# result_df <- tibble::rownames_to_column(result_df, var = "Name")
+# merged_df <- merge(df, result_df, by="Name", all.x=TRUE)
+
+
+############################################################
+# KEGG approach
+############################################################
+kegg_species <- clusterProfiler:::kegg_species_data()
+ath <- search_kegg_organism("ath", by='kegg_code')
+
+# over-representation test (only uses gene names)
+res_sig = subset(df, abs(df$log2FoldChange) > 2)
+res_sig = subset(res_sig, res_sig$padj < 0.05)
+gene <- res_sig$Name
+length(gene)
+"AT4G25480" %in% gene
+
+kk <- enrichKEGG(gene,
+                 organism="ath",
+                 pvalueCutoff=0.05,
+                 pAdjustMethod="BH")
+head(kk)
+
+# let's look at the top two hits
+# green means the gene is in "ath" set, and red means it is in our enriched set
+browseKEGG(kk, 'ath04075')
+browseKEGG(kk, 'ath04626')
+
+# gseKEGG gene set enrichment analysis (gsea) (takes in log2FC with gene names)
+kk2 <- gseKEGG(geneList      = gene_list,
+               organism      = "ath",
+               pvalueCutoff  = 0.05,
+               verbose       = FALSE,
+               pAdjustMethod = "fdr")
+
+summary(as.data.frame(kk2))
+dotplot(kk2, showCategory=10, split=".sign") + facet_grid(.~.sign)
+
+
+############################################################
+# work-around for kegg ath database not importing by default
+############################################################
+korg <- cbind("ktax.id" = "T00041", "tax.id" = "3702", "kegg.code" = "ath",
+              "scientific.name" = "Arabidopsis thaliana", "common.name" = "thale cress",
+              "entrez.gnodes" = "1", "kegg.geneid" = "816394", "ncbi.geneid" = "816394",
+              "ncbi.proteinid" = "NP_001325249.1 ", "uniprot" = "A0A178VXX1")
+
+pathview(gene.data  = gene_list,
+         pathway.id = "ath04075",
+         species    = "ath")
+____________________________________________________________________________________________________
+
+### Deliverables 
+
+As for the pathways to all the deliverables 
+my main working directory was: lustre/isaac24/proj/UTK0505/jpadill4/test4/rna_analysis/
+
+To See My Fastqc:
+cd ../02_fastqc
+ls -R
+
+My multiqc:
+cd ../04_igv
+
+My mapping:
+cd ../03_mapping_star
+
+My Samtools stats:
+cd ../04_igv
+
+
+
