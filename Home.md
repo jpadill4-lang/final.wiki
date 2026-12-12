@@ -67,6 +67,7 @@ ln -s /lustre/isaac24/proj/UTK0505/module4_rnaseq_data/data/raw/*fastq.gz .
     module load anaconda3/2024.06
 conda activate /lustre/isaac24/proj/UTK0505/module4_rnaseq_data/conda/multiqc
 
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # we have run FastQC on our raw data and generated a report using MultiQC. The report can be found in the fastqc_output directory.
 multiqc ./fastqc_output
 
@@ -189,10 +190,12 @@ wc -l Col_0h_rep1.counts.txt
 ln -s /lustre/isaac24/proj/UTK0505/jpadill4/test4/rna_analysis/03_mapping_star/*bam .
 
 --------------------------------------------
-
-#This finishes all of our work in the terminal and we will now be going into R. Maneuver your way to start an interactive R session before completing this part!
-# In this code I haven't really changed much from the original lab, only the working directory!
-
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+```
+###This finishes all of our work in the terminal and we will now be going into R. Maneuver your way to start an interactive R session before completing this part!
+## In this code I haven't really changed much from the original lab, only the working directory!
+~~~~~~~~~~~
+--------------------------
 # Manually tell RStudio Server where to find the pre-installed R Packages
 .libPaths(c("/lustre/isaac24/proj/UTK0505/module4_rnaseq_data/R"))
 
