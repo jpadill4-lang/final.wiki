@@ -36,6 +36,7 @@ cp /lustre/isaac24/proj/UTK0505/module4_rnaseq_data/src/scripts/srun.sh .
 bash srun.sh
 
 
+```
 -----------
 #we will check the available modules and load the STAR module to check its version.
 module avail
@@ -97,7 +98,7 @@ STAR \
 --sjdbGTFtagExonParentTranscript Parent \
 --sjdbOverhang 149
 
------------------------------
+
 
 STAR \
  --genomeDir ./Star_index \
@@ -108,7 +109,7 @@ STAR \
  --outSAMtype BAM SortedByCoordinate
 
 
- ----------------------------------
+---
 
  #we will now run STAR on all of our samples using a loop. We will create a script that will run STAR on each sample and submit it to the cluster using sbatch.
 nano 03_run_star_map_loop.sbatch
